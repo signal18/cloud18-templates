@@ -2,12 +2,17 @@
 # volume that moves with it: failover topology. No route: it answers on
 # {{app.name}}.{{name}}.svc.cloud18:6379 inside the cluster network only, which is also
 # why it runs without a password by default; set VALKEY_PASSWORD to require one.
+# Monitored by the redis product monitor plugin (INFO: memory, persistence, replication), not a port probe.
 app-host = "{{app.name}}"
+app-monitor-mode = "redis"
 app-port = "6379"
 prov-app-agents = "{{config.provAppAgents}}"
 prov-app-cpu-cores = "{{config.provAppCpuCores}}"
 prov-app-disk-size = "{{config.provAppDiskSize}}"
-prov-app-docker-cmd = "valkey-server --appendonly yes --dir /data"
+# maxmemory: 70% of the container's memory limit (the plan's app memory), the rest for the
+# fork of the background saves; allkeys-lru evicts the least recently used keys once full.
+# No limit readable: no maxmemory (the monitor's APPERR017 then says so).
+prov-app-docker-cmd = "sh -c 'l=$(cat /sys/fs/cgroup/memory.max 2>/dev/null || cat /sys/fs/cgroup/memory/memory.limit_in_bytes 2>/dev/null); case x$l in x|xmax|x*[!0-9]*|x????????????????*) l=0;; esac; m=; [ $l -gt 0 ] && m=\"--maxmemory $((l/100*70)) --maxmemory-policy allkeys-lru\"; exec docker-entrypoint.sh valkey-server --appendonly yes --dir /data $m'"
 prov-app-docker-img = "valkey/valkey:8"
 prov-app-ha-topology = "failover"
 prov-app-memory = "{{config.provAppMemory}}"

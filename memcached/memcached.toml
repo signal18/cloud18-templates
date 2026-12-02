@@ -1,11 +1,15 @@
 # Memcached, a volatile cache with no state: flex topology, one instance per agent, no
 # volume, no route (answers on {{app.name}}.{{name}}.svc.cloud18:11211 inside the cluster
-# network). The cache size follows the app memory of the plan.
+# network). The cache size follows the app memory of the plan (the container's memory limit).
+# Monitored by the memcached product monitor plugin (stats: memory, evictions, hit ratio), not a port probe.
 app-host = "{{app.name}}"
+app-monitor-mode = "memcached"
 app-port = "11211"
 prov-app-agents = "{{config.provAppAgents}}"
 prov-app-cpu-cores = "{{config.provAppCpuCores}}"
-prov-app-docker-cmd = "memcached -m 512 -c 4096"
+# -m: 75% of the container's memory limit (the plan's app memory) in MB, the rest for the
+# connections and the process; 512 MB when no limit is readable.
+prov-app-docker-cmd = "sh -c 'l=$(cat /sys/fs/cgroup/memory.max 2>/dev/null || cat /sys/fs/cgroup/memory/memory.limit_in_bytes 2>/dev/null); case x$l in x|xmax|x*[!0-9]*|x????????????????*) l=0;; esac; m=512; [ $l -gt 0 ] && m=$((l/1048576*75/100)); exec docker-entrypoint.sh memcached -m $m -c 4096'"
 prov-app-docker-img = "memcached:1.6-alpine"
 prov-app-ha-topology = "flex"
 prov-app-memory = "{{config.provAppMemory}}"
