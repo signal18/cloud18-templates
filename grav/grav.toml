@@ -1,6 +1,21 @@
 # Grav, the flat-file CMS: no database, the site, its pages, themes and plugins live on a
 # DRBD failover volume. The admin plugin is included in the image; the first visit of
 # /admin creates the first user.
+#
+# Optional, the site from git (how www.signal18.io runs): keep the site's user/ folder in a git repository and let
+# each start of the app deploy it. Add to the app, after the add, through its storages and paths (API
+# storages/gitClones/add and deployment/paths/add, then update-opensvc-config):
+#   [[deployment.storages.git-clones]]   name = "site", repo = "github.com/<org>/<repo>", branch = "main",
+#                                        user/pass = a read-only clone credential (pass encrypted with the local key),
+#                                        volumename = "grav-data", volumedir = "data/site"
+#   [[deployment.paths]] srctype = "git",    srcname = "site", srcpath = "data/site/", dockerpath = "/config/www/user"
+#   and, from the volume over the clone, what the site writes at run time:
+#   [[deployment.paths]] srctype = "volume", srcpath = "config/www/user/accounts/" -> "/config/www/user/accounts"
+#   [[deployment.paths]] srctype = "volume", srcpath = "config/www/user/data/"     -> "/config/www/user/data"
+#   [[deployment.paths]] srctype = "volume", srcpath = "config/www/user/config/security-private.php"
+#                                            -> "/config/www/user/config/security-private.php" (Grav's session key)
+# The repository ignores accounts/*, data/* (keeping their .gitkeep) and config/security-private.php. A change then
+# goes live by a merge and a restart of the app; a file copied into the container is gone at the next restart.
 app-host = "{{app.name}}"
 app-port = "80"
 prov-app-agents = "{{config.provAppAgents}}"
