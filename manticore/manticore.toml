@@ -1,0 +1,45 @@
+# Manticore Search, a search and analytics engine fed by replication-manager's CDC: an index of the
+# cluster (target-engine manticore, target-app this app) is written into its real-time tables by
+# repl-mariadb-manticore-cdc, and read from MariaDB through SphinxSE tables or on its own SphinxQL.
+# The official image in its own real-time mode configuration: no index of a query, no database
+# credential in it (it reads nothing; the CDC writes into it). Settings by the image's searchd_*
+# variables: binlog_flush 1, so a write the CDC counts as applied is on disk.
+# It holds data, so it is accounted as whole DBU (app-stateful), its volume moving with it
+# (failover topology). No route: SphinxQL on {{app.name}}.{{name}}.svc.cloud18:9306, the API port
+# 9312 (SphinxSE) and HTTP 9308 inside the cluster network only. Monitored by its product plugin
+# (app-monitor-mode manticore): version, tables, documents, sizes, query rate.
+app-host = "{{app.name}}"
+app-port = "9306"
+app-stateful = true
+app-monitor-mode = "manticore"
+prov-app-agents = "{{config.provAppAgents}}"
+prov-app-cpu-cores = "{{config.provAppCpuCores}}"
+prov-app-disk-size = "{{config.provAppDiskSize}}"
+prov-app-docker-img = "manticoresearch/manticore:32.1.3"
+prov-app-ha-topology = "failover"
+prov-app-memory = "{{config.provAppMemory}}"
+
+[deployment]
+  [deployment.Mutex]
+
+  [[deployment.paths]]
+    dockerpath = "/var/lib/manticore"
+    level = 0
+    name = "path-volume-manticore-data"
+    parentname = ""
+    srcname = "manticore-data"
+    srcpath = "data/"
+    srctype = "volume"
+    volumename = "manticore-data"
+
+  [deployment.storages]
+    [[deployment.storages.volumes]]
+      name = "manticore-data"
+      poolname = "drbd"
+      volumedir = "data"
+
+  [[deployment.variables]]
+    locked = false
+    name = "searchd_binlog_flush"
+    type = "env"
+    value = "1"
