@@ -8,10 +8,13 @@
 # (failover topology). No route: SphinxQL on {{app.name}}.{{name}}.svc.cloud18:9306, the API port
 # 9312 (SphinxSE) and HTTP 9308 inside the cluster network only. Monitored by its product plugin
 # (app-monitor-mode manticore): version, tables, documents, sizes, query rate.
+# Manticore listens on IPv4 only (no IPv6 listen syntax): on an IPv6-only network a sidecar forwards
+# its three ports from the app's IPv6 addresses to 127.0.0.1 (app-ipv6-forward-ports, repman 4.0.1).
 app-host = "{{app.name}}"
 app-port = "9306"
 app-stateful = true
 app-monitor-mode = "manticore"
+app-ipv6-forward-ports = "9306 9308 9312"
 prov-app-agents = "{{config.provAppAgents}}"
 prov-app-cpu-cores = "{{config.provAppCpuCores}}"
 prov-app-disk-size = "{{config.provAppDiskSize}}"
