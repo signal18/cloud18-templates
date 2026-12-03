@@ -1,0 +1,70 @@
+# Elasticsearch, one node (discovery single-node) that keeps its indices on a volume that moves
+# with it: failover topology. Fed by replication-manager's CDC: an index of the cluster
+# (target-engine elasticsearch, target-app this app) is written into it by
+# repl-mariadb-elasticsearch-cdc, one document per row, _id the index's document id.
+# Security on: the built-in user elastic authenticates with ELASTIC_PASSWORD, a password
+# replication-manager generates for the app (its secret, read by the monitor and the CDC, never
+# logged). TLS off on the HTTP layer: no route, it answers on
+# {{app.name}}.{{name}}.svc.cloud18:9200 inside the cluster network only. It listens on every
+# address, IPv6 included (network.host ::). The heap follows the container's memory (the plan's).
+# It holds data, so it is accounted as whole DBU (app-stateful). Monitored by its product plugin
+# (app-monitor-mode elasticsearch): version, health colour, shards, documents, store size.
+app-host = "{{app.name}}"
+app-port = "9200"
+app-stateful = true
+app-monitor-mode = "elasticsearch"
+prov-app-agents = "{{config.provAppAgents}}"
+prov-app-cpu-cores = "{{config.provAppCpuCores}}"
+prov-app-disk-size = "{{config.provAppDiskSize}}"
+prov-app-docker-img = "docker.elastic.co/elasticsearch/elasticsearch:8.17.4"
+prov-app-ha-topology = "failover"
+prov-app-memory = "{{config.provAppMemory}}"
+
+[deployment]
+  [deployment.Mutex]
+
+  [[deployment.paths]]
+    dockerpath = "/usr/share/elasticsearch/data"
+    level = 0
+    name = "path-volume-elasticsearch-data"
+    parentname = ""
+    srcname = "elasticsearch-data"
+    srcpath = "data/"
+    srctype = "volume"
+    volumename = "elasticsearch-data"
+
+  [deployment.storages]
+    [[deployment.storages.volumes]]
+      name = "elasticsearch-data"
+      poolname = "drbd"
+      volumedir = "data"
+
+  [[deployment.variables]]
+    locked = false
+    name = "ELASTIC_PASSWORD"
+    type = "secret"
+    value = "{{app.randompassword}}"
+
+  [[deployment.variables]]
+    locked = true
+    name = "discovery.type"
+    type = "env"
+    value = "single-node"
+
+  [[deployment.variables]]
+    locked = true
+    name = "xpack.security.enabled"
+    type = "env"
+    value = "true"
+
+  [[deployment.variables]]
+    locked = true
+    name = "xpack.security.http.ssl.enabled"
+    type = "env"
+    value = "false"
+
+  [[deployment.variables]]
+    locked = false
+    name = "network.host"
+    type = "env"
+    value = "::"
