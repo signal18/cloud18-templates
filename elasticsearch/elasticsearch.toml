@@ -5,14 +5,17 @@
 # Security on: the built-in user elastic authenticates with ELASTIC_PASSWORD, a password
 # replication-manager generates for the app (its secret, read by the monitor and the CDC, never
 # logged). TLS off on the HTTP layer: no route, it answers on
-# {{app.name}}.{{name}}.svc.cloud18:9200 inside the cluster network only. It listens on every
-# address, IPv6 included (network.host ::). The heap follows the container's memory (the plan's).
+# {{app.name}}.{{name}}.svc.cloud18:9200 inside the cluster network only. The image listens on
+# IPv4 (network.host 0.0.0.0): on an IPv6-only network a sidecar forwards 9200 from the app's IPv6
+# addresses (app-ipv6-forward-ports, repman 4.0.1). The heap follows the container's memory (the
+# plan's). The volume is owned by uid 1000, the image's elasticsearch user.
 # It holds data, so it is accounted as whole DBU (app-stateful). Monitored by its product plugin
 # (app-monitor-mode elasticsearch): version, health colour, shards, documents, store size.
 app-host = "{{app.name}}"
 app-port = "9200"
 app-stateful = true
 app-monitor-mode = "elasticsearch"
+app-ipv6-forward-ports = "9200"
 prov-app-agents = "{{config.provAppAgents}}"
 prov-app-cpu-cores = "{{config.provAppCpuCores}}"
 prov-app-disk-size = "{{config.provAppDiskSize}}"
@@ -38,6 +41,8 @@ prov-app-memory = "{{config.provAppMemory}}"
       name = "elasticsearch-data"
       poolname = "drbd"
       volumedir = "data"
+      user = "1000"
+      group = "1000"
 
   [[deployment.variables]]
     locked = false
@@ -62,9 +67,3 @@ prov-app-memory = "{{config.provAppMemory}}"
     name = "xpack.security.http.ssl.enabled"
     type = "env"
     value = "false"
-
-  [[deployment.variables]]
-    locked = false
-    name = "network.host"
-    type = "env"
-    value = "::"

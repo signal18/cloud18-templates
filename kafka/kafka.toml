@@ -5,7 +5,8 @@
 # that reads committed). The official apache/kafka image, configured by its KAFKA_* variables:
 # PLAINTEXT on 9092, advertised as {{app.name}}.{{name}}.svc.cloud18:9092 (no route: inside the
 # cluster network only), the controller on 9093, the internal topics with one replica (one node).
-# It holds data, so it is accounted as whole DBU (app-stateful). Monitored by its product plugin
+# The volume is owned by uid 1000, the image's appuser. It holds data, so it is accounted as whole
+# DBU (app-stateful). Monitored by its product plugin
 # (app-monitor-mode kafka): brokers, topics, partitions, end offsets.
 app-host = "{{app.name}}"
 app-port = "9092"
@@ -36,6 +37,8 @@ prov-app-memory = "{{config.provAppMemory}}"
       name = "kafka-data"
       poolname = "drbd"
       volumedir = "data"
+      user = "1000"
+      group = "1000"
 
   [[deployment.variables]]
     locked = true
