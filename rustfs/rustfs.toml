@@ -4,7 +4,9 @@
 # https route under the path /rustfs/console/ (the route's root answers the S3 API: 403 AccessDenied
 # is normal there). Stateful (DBU) and S3 provider (its volume is producer BAU). The root secret
 # (RUSTFS_SECRET_KEY) is a password replication-manager generates for the app ({{app.randompassword}},
-# stored encrypted, never logged); other apps mount its buckets through s3-mounts.
+# stored encrypted, never logged); other apps mount its buckets through s3-mounts. The S3 API and the
+# console listen on [::] (IPv6 and IPv4 on Linux), so an IPv6-only network reaches them directly,
+# without a forward sidecar in the data path.
 app-host = "{{app.name}}"
 app-port = "9000"
 app-stateful = true
@@ -72,7 +74,7 @@ prov-app-ha-topology = "failover"
     locked = true
     name = "RUSTFS_ADDRESS"
     type = "env"
-    value = "0.0.0.0:9000"
+    value = "[::]:9000"
 
   [[deployment.variables]]
     locked = false
@@ -84,7 +86,7 @@ prov-app-ha-topology = "failover"
     locked = true
     name = "RUSTFS_CONSOLE_ADDRESS"
     type = "env"
-    value = "0.0.0.0:9001"
+    value = "[::]:9001"
 
   [[deployment.variables]]
     locked = false
