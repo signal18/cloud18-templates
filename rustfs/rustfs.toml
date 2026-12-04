@@ -2,8 +2,9 @@
 # instance that owns its data volume, failover topology. The S3 API answers on
 # {{app.name}}.{{name}}.svc.cloud18:9000 inside the cluster network only, the web console is on the
 # https route under the path /rustfs/console/ (the route's root answers the S3 API: 403 AccessDenied
-# is normal there). Stateful (DBU) and S3 provider (its volume is producer BAU). The root secret is
-# a plain default, change it at add time; other apps mount its buckets through s3-mounts.
+# is normal there). Stateful (DBU) and S3 provider (its volume is producer BAU). The root secret
+# (RUSTFS_SECRET_KEY) is a password replication-manager generates for the app ({{app.randompassword}},
+# stored encrypted, never logged); other apps mount its buckets through s3-mounts.
 app-host = "{{app.name}}"
 app-port = "9000"
 app-stateful = true
@@ -59,7 +60,7 @@ prov-app-ha-topology = "failover"
     locked = false
     name = "RUSTFS_SECRET_KEY"
     type = "secret"
-    value = "rustfsadmin-change-me"
+    value = "{{app.randompassword}}"
 
   [[deployment.variables]]
     locked = true
