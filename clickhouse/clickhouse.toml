@@ -10,6 +10,11 @@
 # cluster network only. The volume is owned by uid 101, the image's clickhouse user. It holds data,
 # so it is accounted as whole DBU (app-stateful). Monitored by a TCP check of its HTTP port until its
 # product monitor plugin exists.
+# Under the gVisor sandbox (prov-app-docker-runtime runsc-hostnet) ClickHouse's check of its own
+# binary reads a checksum that differs from the one stored in it, and the server exits at start (code
+# 246, before any log): the start command passes skip_binary_checksum_checks (the image's digest is
+# pinned by its tag; the check guards against a binary corrupted on disk). Passed on every runtime:
+# without gVisor it only logs a warning.
 app-host = "{{app.name}}"
 app-port = "8123"
 app-stateful = true
@@ -17,6 +22,7 @@ app-monitor-mode = "port"
 prov-app-agents = "{{config.provAppAgents}}"
 prov-app-cpu-cores = "{{config.provAppCpuCores}}"
 prov-app-disk-size = "{{config.provAppDiskSize}}"
+prov-app-docker-cmd = "-- --skip_binary_checksum_checks=1"
 prov-app-docker-img = "clickhouse/clickhouse-server:26.8.57.3"
 prov-app-ha-topology = "failover"
 prov-app-memory = "{{config.provAppMemory}}"
