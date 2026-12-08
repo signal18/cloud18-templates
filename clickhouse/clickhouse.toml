@@ -1,0 +1,61 @@
+# ClickHouse, one server that keeps its tables on a volume that moves with it: failover topology.
+# Fed by replication-manager's CDC: an index of the cluster (target-engine clickhouse, target-app
+# this app) is written into a ReplacingMergeTree table by repl-mariadb-clickhouse-cdc (4.0.1,
+# enterprise): created from the index query's columns, keyed on the index's primary key, partitioned
+# by the index's partition rule, loaded over the HTTP interface (8123), its position kept in the
+# server itself. The official image, configured by its CLICKHOUSE_* variables: the default user
+# authenticates with CLICKHOUSE_PASSWORD, a password replication-manager generates for the app (its
+# secret, read by the CDC, never logged). The image listens on :: and 0.0.0.0 (IPv6 and IPv4). No
+# route: HTTP on {{app.name}}.{{name}}.svc.cloud18:8123 and the native protocol on 9000, inside the
+# cluster network only. The volume is owned by uid 101, the image's clickhouse user. It holds data,
+# so it is accounted as whole DBU (app-stateful). Monitored by a TCP check of its HTTP port until its
+# product monitor plugin exists.
+# Under the gVisor sandbox (prov-app-docker-runtime runsc-hostnet) ClickHouse's check of its own
+# binary reads a checksum that differs from the one stored in it, and the server exits at start (code
+# 246, before any log): the start command passes skip_binary_checksum_checks (the image's digest is
+# pinned by its tag; the check guards against a binary corrupted on disk). Passed on every runtime:
+# without gVisor it only logs a warning.
+app-host = "{{app.name}}"
+app-port = "8123"
+app-stateful = true
+app-monitor-mode = "port"
+prov-app-agents = "{{config.provAppAgents}}"
+prov-app-cpu-cores = "{{config.provAppCpuCores}}"
+prov-app-disk-size = "{{config.provAppDiskSize}}"
+prov-app-docker-cmd = "-- --skip_binary_checksum_checks=1"
+prov-app-docker-img = "clickhouse/clickhouse-server:26.8.57.3"
+prov-app-ha-topology = "failover"
+prov-app-memory = "{{config.provAppMemory}}"
+
+[deployment]
+  [deployment.Mutex]
+
+  [[deployment.paths]]
+    dockerpath = "/var/lib/clickhouse"
+    level = 0
+    name = "path-volume-clickhouse-data"
+    parentname = ""
+    srcname = "clickhouse-data"
+    srcpath = "data/"
+    srctype = "volume"
+    volumename = "clickhouse-data"
+
+  [deployment.storages]
+    [[deployment.storages.volumes]]
+      name = "clickhouse-data"
+      poolname = "drbd"
+      volumedir = "data"
+      user = "101"
+      group = "101"
+
+  [[deployment.variables]]
+    locked = false
+    name = "CLICKHOUSE_PASSWORD"
+    type = "secret"
+    value = "{{app.randompassword}}"
+
+  [[deployment.variables]]
+    locked = true
+    name = "CLICKHOUSE_USER"
+    type = "env"
+    value = "default"
