@@ -15,7 +15,7 @@ prov-app-docker-img = "signal18/php-fpm-84:v4"
 # moduleset_php.svc.mrm.db.json) writes the php-fpm pool and php.ini fragments sized from the
 # app memory and cores; the start runs it before the services. With prov-app-dynamic-resource
 # a resize re-renders it and APP_RELOAD_COMMAND reloads php-fpm (USR2) without a restart.
-prov-app-configurator = "php"
+app-monitor-mode = "php"
 prov-app-docker-cmd = "bash -c 'printenv APP_CONFIGURATOR_SCRIPT | sh; exec bash /start.sh'"
 prov-app-ha-topology = "flex"
 prov-app-memory = "{{config.provAppMemory}}"

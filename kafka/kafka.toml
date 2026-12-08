@@ -8,6 +8,10 @@
 # The volume is owned by uid 1000, the image's appuser. It holds data, so it is accounted as whole
 # DBU (app-stateful). Monitored by its product plugin
 # (app-monitor-mode kafka): brokers, topics, partitions, end offsets.
+# Sized from the app plan (replication-manager 4.0.1, kafka configurator, collector export
+# moduleset_kafka.svc.mrm.db.json): the start command writes and reads config/cloud18-sizing.env
+# (KAFKA_HEAP_OPTS a third of the app memory, at most 6 GB; network and I/O threads from the cores)
+# before the image's run script turns the KAFKA_* variables into server.properties.
 app-host = "{{app.name}}"
 app-port = "9092"
 app-stateful = true
@@ -15,6 +19,7 @@ app-monitor-mode = "kafka"
 prov-app-agents = "{{config.provAppAgents}}"
 prov-app-cpu-cores = "{{config.provAppCpuCores}}"
 prov-app-disk-size = "{{config.provAppDiskSize}}"
+prov-app-docker-cmd = "bash -c 'printenv APP_CONFIGURATOR_SCRIPT | sh; . /opt/kafka/config/cloud18-sizing.env; exec /etc/kafka/docker/run'"
 prov-app-docker-img = "apache/kafka:3.9.1"
 prov-app-ha-topology = "failover"
 prov-app-memory = "{{config.provAppMemory}}"

@@ -1,6 +1,6 @@
 # PostgreSQL primary next to (or as) the cluster's database: one instance that owns its data,
 # failover topology, the data volume moves with it. replication-manager delivers what runs
-# in the container (prov-app-configurator = postgres):
+# in the container (its monitor, app-monitor-mode postgres, declares the postgres configurator):
 #   - the start script: memory and autovacuum settings rendered from the app plan (the
 #     postgres moduleset, sized on prov-app-memory, prov-app-cpu-cores, prov-app-disk-iops),
 #     written at every start, so a resize followed by a restart re-tunes it; replication
@@ -15,7 +15,7 @@ app-host = "{{app.name}}"
 app-port = "5432"
 app-stateful = true
 prov-app-agents = "{{config.provAppAgents}}"
-prov-app-configurator = "postgres"
+app-monitor-mode = "postgres"
 prov-app-cpu-cores = "{{config.provAppCpuCores}}"
 prov-app-disk-size = "{{config.provAppDiskSize}}"
 prov-app-docker-cmd = "bash -c \"printenv APP_START_SCRIPT > /tmp/app_start && exec bash /tmp/app_start\""

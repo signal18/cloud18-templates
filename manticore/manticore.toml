@@ -10,9 +10,15 @@
 # (app-monitor-mode manticore): version, tables, documents, sizes, query rate.
 # Manticore listens on IPv4 only (no IPv6 listen syntax): on an IPv6-only network a sidecar forwards
 # its three ports from the app's IPv6 addresses to 127.0.0.1 (app-ipv6-forward-ports, repman 4.0.1).
+# searchd sized from the app plan (the manticore configurator its monitor declares, repman 4.0.1): the manticore
+# moduleset (a collector export) renders /etc/manticoresearch/manticore.conf (threads, secondary-index
+# block cache, docstore and query caches, one chunk merge at a time) and the start command writes it
+# (APP_CONFIGURATOR_SCRIPT) before the image's entrypoint starts searchd; the tables' RAM chunks are
+# sized by replication-manager's CDC. A resize followed by a restart renders it again.
 app-host = "{{app.name}}"
 app-port = "9306"
 app-stateful = true
+prov-app-docker-cmd = "bash -c 'printenv APP_CONFIGURATOR_SCRIPT | sh; exec docker-entrypoint.sh searchd -c /etc/manticoresearch/manticore.conf.sh --nodetach'"
 app-monitor-mode = "manticore"
 app-ipv6-forward-ports = "9306 9308 9312"
 prov-app-agents = "{{config.provAppAgents}}"
