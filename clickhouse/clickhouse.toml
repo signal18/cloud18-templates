@@ -15,14 +15,21 @@
 # 246, before any log): the start command passes skip_binary_checksum_checks (the image's digest is
 # pinned by its tag; the check guards against a binary corrupted on disk). Passed on every runtime:
 # without gVisor it only logs a warning.
+# Sized from the app plan (replication-manager 4.0.1): the clickhouse configurator (collector export
+# moduleset_clickhouse.svc.mrm.db.json) writes config.d/zz-cloud18-sizing.xml (max_server_memory_usage
+# 85% of the app memory, the mark, uncompressed and query caches) and users.d/zz-cloud18-sizing.xml
+# (a query's memory and threads, its spill to disk); the start command writes them before the image's
+# entrypoint, so a resize followed by a restart applies the new plan. The app's Configurator tab shows
+# the files.
 app-host = "{{app.name}}"
 app-port = "8123"
 app-stateful = true
 app-monitor-mode = "port"
 prov-app-agents = "{{config.provAppAgents}}"
+prov-app-configurator = "clickhouse"
 prov-app-cpu-cores = "{{config.provAppCpuCores}}"
 prov-app-disk-size = "{{config.provAppDiskSize}}"
-prov-app-docker-cmd = "-- --skip_binary_checksum_checks=1"
+prov-app-docker-cmd = "bash -c 'printenv APP_CONFIGURATOR_SCRIPT | sh; exec /entrypoint.sh -- --skip_binary_checksum_checks=1'"
 prov-app-docker-img = "clickhouse/clickhouse-server:26.8.57.3"
 prov-app-ha-topology = "failover"
 prov-app-memory = "{{config.provAppMemory}}"
