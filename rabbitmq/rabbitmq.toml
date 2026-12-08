@@ -7,18 +7,12 @@
 # Fed by replication-manager's CDC when an index of the cluster targets it (target-engine rabbitmq,
 # target-app this app): each row change published on AMQP 5672 to an exchange, one AMQP
 # transaction per checkpoint. The admin password is generated for the app (its credential).
-# Sized from the app plan (replication-manager 4.0.1, rabbitmq configurator, collector export
-# moduleset_rabbitmq.svc.mrm.db.json): the start command writes conf.d/90-cloud18-sizing.conf, the
-# memory alarm at 60% of the app memory as an absolute value (without a container memory limit the
-# relative default reads the host's memory).
 app-host = "{{app.name}}"
 app-port = "15672"
 app-monitor-mode = "rabbitmq"
 prov-app-agents = "{{config.provAppAgents}}"
 prov-app-cpu-cores = "{{config.provAppCpuCores}}"
 prov-app-disk-size = "{{config.provAppDiskSize}}"
-prov-app-configurator = "rabbitmq"
-prov-app-docker-cmd = "bash -c 'printenv APP_CONFIGURATOR_SCRIPT | sh; exec docker-entrypoint.sh rabbitmq-server'"
 prov-app-docker-img = "rabbitmq:4.1.8-management"
 prov-app-ha-topology = "failover"
 prov-app-memory = "{{config.provAppMemory}}"

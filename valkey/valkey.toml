@@ -3,18 +3,19 @@
 # {{app.name}}.{{name}}.svc.cloud18:6379 inside the cluster network only, which is also
 # why it runs without a password by default; set VALKEY_PASSWORD to require one.
 # Monitored by the redis product monitor plugin (INFO: memory, persistence, replication), not a port probe.
-# Sized from the app plan (replication-manager 4.0.1, valkey configurator, collector export
-# moduleset_valkey.svc.mrm.db.json): the start command writes /tmp/cloud18-valkey.conf (maxmemory 70%
-# of the app memory, allkeys-lru, an I/O thread per core up to 8), the server's configuration file;
-# umask 022 so the server, run as valkey, reads it (the entrypoint sets 0077).
 app-host = "{{app.name}}"
 app-monitor-mode = "redis"
+# It holds data (append-only file on its volume), so it is accounted as whole DBU (app-stateful)
+# and runs under the node's runtime (runc), like the other catalogue stores, never the app sandbox.
+app-stateful = true
 app-port = "6379"
 prov-app-agents = "{{config.provAppAgents}}"
 prov-app-cpu-cores = "{{config.provAppCpuCores}}"
 prov-app-disk-size = "{{config.provAppDiskSize}}"
-prov-app-docker-cmd = "sh -c 'umask 022; printenv APP_CONFIGURATOR_SCRIPT | sh; exec docker-entrypoint.sh valkey-server /tmp/cloud18-valkey.conf --appendonly yes --dir /data'"
-prov-app-configurator = "valkey"
+# maxmemory: 70% of the container's memory limit (the plan's app memory), the rest for the
+# fork of the background saves; allkeys-lru evicts the least recently used keys once full.
+# No limit readable: no maxmemory (the monitor's APPERR017 then says so).
+prov-app-docker-cmd = "sh -c 'l=$(cat /sys/fs/cgroup/memory.max 2>/dev/null || cat /sys/fs/cgroup/memory/memory.limit_in_bytes 2>/dev/null); case x$l in x|xmax|x*[!0-9]*|x????????????????*) l=0;; esac; m=; [ $l -gt 0 ] && m=\"--maxmemory $((l/100*70)) --maxmemory-policy allkeys-lru\"; exec docker-entrypoint.sh valkey-server --appendonly yes --dir /data $m'"
 prov-app-docker-img = "valkey/valkey:8"
 prov-app-ha-topology = "failover"
 prov-app-memory = "{{config.provAppMemory}}"
