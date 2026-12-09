@@ -6,7 +6,10 @@
 # Sized from the app plan (replication-manager 4.0.1, valkey configurator, collector export
 # moduleset_valkey.svc.mrm.db.json): the start command writes /tmp/cloud18-valkey.conf (maxmemory 70%
 # of the app memory, allkeys-lru, an I/O thread per core up to 8), the server's configuration file;
-# umask 022 so the server, run as valkey, reads it (the entrypoint sets 0077).
+# umask 022 so the server, run as valkey, reads it (the entrypoint sets 0077). The append-only file is
+# set in that file (appendonly yes), no longer on the command line, which a file cannot override: the
+# valkey tags cache (no persistence, allkeys-lru), persistent (AOF everysec, noeviction) and slowlog
+# are merged into it (Configs > Apps, prov-valkey-tags).
 app-host = "{{app.name}}"
 app-monitor-mode = "redis"
 # It holds data (append-only file on its volume), so it is accounted as whole DBU (app-stateful)
@@ -16,7 +19,7 @@ app-port = "6379"
 prov-app-agents = "{{config.provAppAgents}}"
 prov-app-cpu-cores = "{{config.provAppCpuCores}}"
 prov-app-disk-size = "{{config.provAppDiskSize}}"
-prov-app-docker-cmd = "sh -c 'umask 022; printenv APP_CONFIGURATOR_SCRIPT | sh; exec docker-entrypoint.sh valkey-server /tmp/cloud18-valkey.conf --appendonly yes --dir /data'"
+prov-app-docker-cmd = "sh -c 'umask 022; printenv APP_CONFIGURATOR_SCRIPT | sh; exec docker-entrypoint.sh valkey-server /tmp/cloud18-valkey.conf --dir /data'"
 prov-app-docker-img = "valkey/valkey:8"
 prov-app-ha-topology = "failover"
 prov-app-memory = "{{config.provAppMemory}}"

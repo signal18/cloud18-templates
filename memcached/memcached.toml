@@ -4,13 +4,15 @@
 # Monitored by the memcached product monitor plugin (stats: memory, evictions, hit ratio), not a port probe.
 # Sized from the app plan (replication-manager 4.0.1, memcached configurator, collector export
 # moduleset_memcached.svc.mrm.db.json): -m 75% of the app memory and -t a thread per core (from 4),
-# written by the start command: the container has no memory limit to read from its cgroup.
+# written by the start command: the container has no memory limit to read from its cgroup. The
+# connections (-c, 4096) and the largest item (-I, 1m) are read from that file too, so the memcached
+# tags manyconnections and largeitems change them (Configs > Apps, prov-memcached-tags).
 app-host = "{{app.name}}"
 app-monitor-mode = "memcached"
 app-port = "11211"
 prov-app-agents = "{{config.provAppAgents}}"
 prov-app-cpu-cores = "{{config.provAppCpuCores}}"
-prov-app-docker-cmd = "sh -c 'printenv APP_CONFIGURATOR_SCRIPT | sh; . /tmp/cloud18-sizing.env; exec docker-entrypoint.sh memcached -m $MEMCACHED_MEMORY -t $MEMCACHED_THREADS -c 4096'"
+prov-app-docker-cmd = "sh -c 'printenv APP_CONFIGURATOR_SCRIPT | sh; . /tmp/cloud18-sizing.env; exec docker-entrypoint.sh memcached -m $MEMCACHED_MEMORY -t $MEMCACHED_THREADS -c ${MEMCACHED_CONNECTIONS:-4096} -I ${MEMCACHED_ITEM_MAX:-1m}'"
 prov-app-docker-img = "memcached:1.6-alpine"
 prov-app-ha-topology = "flex"
 prov-app-memory = "{{config.provAppMemory}}"
