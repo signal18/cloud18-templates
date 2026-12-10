@@ -36,7 +36,7 @@ prov-app-memory = "{{config.provAppMemory}}"
     locked = false
     name = "POSTGRES_PASSWORD"
     type = "secret"
-    value = "{{apps.#(config.provAppConfigurator==postgres).randompassword}}"
+    value = "{{apps.#(config.appMonitorMode==postgres).randompassword}}"
   [[deployment.variables]]
     locked = true
     name = "PGDATA"
